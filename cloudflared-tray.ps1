@@ -168,7 +168,8 @@ function Update-Status {
 }
 
 # "Start at login": a value under HKCU Run. Task Manager's Startup tab can disable it
-# (StartupApproved\Run, odd first byte = disabled); that counts as off here too.
+# (StartupApproved\Run, odd first byte = disabled); that counts as off here too, as does a value
+# pointing somewhere other than this folder's exe (ticking it again rewrites the path).
 $runKey      = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $approvedKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
 $runName     = 'CloudflareTunnel'
@@ -176,7 +177,7 @@ $runCmd      = "`"$(Join-Path $dir 'cloudflared-tray.exe')`""
 
 function Test-AutoStart {
     $v = (Get-ItemProperty $runKey -Name $runName -ErrorAction SilentlyContinue).$runName
-    if (-not $v) { return $false }
+    if ($v -ne $runCmd) { return $false }   # missing, or points at an old location of the exe
     $a = (Get-ItemProperty $approvedKey -Name $runName -ErrorAction SilentlyContinue).$runName
     return -not ($a -and ($a[0] % 2 -eq 1))
 }
