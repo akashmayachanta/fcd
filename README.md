@@ -30,7 +30,7 @@ Not in git: `cloudflared.exe` (download it), `cloudflared-tray.exe` (build it), 
 ## How it works
 
 - The tray app runs `cloudflared.exe tunnel --protocol <TUNNEL_PROTOCOL> --metrics 127.0.0.1:<METRICS_PORT> --logfile cloudflared.log run`, passing `TUNNEL_TOKEN` from `.env`.
-- Every 5 s it checks `http://127.0.0.1:<METRICS_PORT>/ready`. The tray icon is the full artwork when connected, and faded gray while connecting or stopped. A dead `cloudflared` is restarted, at most once every 30 s.
+- Every 5 s it checks `http://127.0.0.1:<METRICS_PORT>/ready`. The tray icon carries a status dot: green when connected, orange while connecting or restarting, red when stopped. A dead `cloudflared` is restarted, at most once every 30 s.
 - Only one copy of the tray app runs at a time. **Start at login** writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\CloudflareTunnel`.
 - `cloudflared.log` is rotated to `cloudflared.log.old` when it passes 5 MB.
 

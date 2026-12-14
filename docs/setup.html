@@ -200,7 +200,7 @@ npx wrangler vpc service create &lt;VPC_SERVICE_NAME&gt; --type http --tunnel-id
     <h2><span class="n">9</span>Run it and start at login</h2>
     <div class="cmd"><pre><code>.\cloudflared-tray.exe</code></pre></div>
     <ul>
-      <li>A cloud icon appears in the system tray: <strong>white</strong> when connected, <strong>faded gray</strong> while connecting or stopped.</li>
+      <li>A cloud icon appears in the system tray with a status dot: <strong>green</strong> when connected, <strong>orange</strong> while connecting, <strong>red</strong> when stopped.</li>
       <li>Right-click it → tick <strong>Start at login</strong>.</li>
       <li>The menu also has Stop/Start, Restart, Open log, and Open Cloudflare dashboard.</li>
     </ul>
@@ -235,7 +235,7 @@ Invoke-RestMethod http://127.0.0.1:20251/ready
     <dl>
       <dt>“.env not found” or “TUNNEL_TOKEN is empty”</dt>
       <dd>Steps 4 and 7. <code>.env</code> must be in the same folder as <code>cloudflared-tray.exe</code>.</dd>
-      <dt>Tray icon stays gray</dt>
+      <dt>Tray icon dot stays orange or red</dt>
       <dd>Right-click → <strong>Open log</strong> and look for errors near the end. A bad token shows as an authentication error. If <code>http2</code> is blocked, try <code>TUNNEL_PROTOCOL=quic</code>, or the other way round.</dd>
       <dt>No tray icon at all</dt>
       <dd>It's probably in the <code>^</code> overflow menu (see step 9). Check that it's running with <code>Get-Process cloudflared-tray</code>.</dd>

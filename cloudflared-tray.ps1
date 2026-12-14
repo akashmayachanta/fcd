@@ -79,8 +79,8 @@ function Test-Connected {
 }
 
 # Tray icons: cloudflared-tray.ico (the app's artwork, also embedded in the exe) scaled to the tray's
-# own icon size (so Windows doesn't shrink it again). Connected shows the artwork as-is; connecting and
-# stopped show it faded to gray, so the white cloud reads as gray on a dark taskbar.
+# own icon size (so Windows doesn't shrink it again), with a status dot: green connected, orange
+# connecting or restarting, red stopped.
 $appIco = Join-Path $dir 'cloudflared-tray.ico'
 if (-not (Test-Path $appIco)) { Fail "cloudflared-tray.ico not found in $dir" }
 $traySize = [System.Windows.Forms.SystemInformation]::SmallIconSize.Width
@@ -103,30 +103,28 @@ function Get-IcoArt {
     return (New-Object System.Drawing.Icon $appIco, $bestW, $bestW).ToBitmap()
 }
 
-function New-TunnelIcon([double]$opacity) {
+# The artwork with a status dot in the corner, as in the nginx tray: a white ring around a colored dot,
+# drawn on a 32-unit grid and scaled to the tray size.
+function New-TunnelIcon([string]$dot) {
     $art = Get-IcoArt
     $bmp = New-Object System.Drawing.Bitmap $traySize, $traySize
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = 'AntiAlias'
     $g.InterpolationMode = 'HighQualityBicubic'
     $g.PixelOffsetMode = 'HighQuality'
-    # Grayscale + opacity. The artwork is black/white already; this keeps it gray if the .ico gains color.
-    $m = New-Object System.Drawing.Imaging.ColorMatrix
-    if ($opacity -lt 1) {
-        foreach ($row in 0..2) { $m[$row, 0] = @(0.299, 0.587, 0.114)[$row]; $m[$row, 1] = $m[$row, 0]; $m[$row, 2] = $m[$row, 0] }
-    }
-    $m.Matrix33 = $opacity
-    $attr = New-Object System.Drawing.Imaging.ImageAttributes
-    $attr.SetColorMatrix($m)
-    $rect = New-Object System.Drawing.Rectangle 0, 0, $traySize, $traySize
-    $g.DrawImage($art, $rect, 0, 0, $art.Width, $art.Height, 'Pixel', $attr)
-    $g.Dispose(); $attr.Dispose(); $art.Dispose()
+    $g.Clear([System.Drawing.Color]::Transparent)
+    $g.DrawImage($art, 0, 0, $traySize, $traySize)
+    $g.ScaleTransform($traySize / 32, $traySize / 32)
+    $dotBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.ColorTranslator]::FromHtml($dot))
+    $g.FillEllipse([System.Drawing.Brushes]::White, 18, 18, 13, 13)   # ring around the dot
+    $g.FillEllipse($dotBrush, 20, 20, 9, 9)                            # status dot
+    $dotBrush.Dispose(); $g.Dispose(); $art.Dispose()
     return [System.Drawing.Icon]::FromHandle($bmp.GetHicon())
 }
 
-$iconOk   = New-TunnelIcon 1.0    # connected: full artwork
-$iconWait = New-TunnelIcon 0.6    # connecting: half-faded gray
-$iconOff  = New-TunnelIcon 0.35   # stopped: faded gray
+$iconOk   = New-TunnelIcon '#22c55e'   # green: connected
+$iconWait = New-TunnelIcon '#f97316'   # orange: connecting / restarting
+$iconOff  = New-TunnelIcon '#ef4444'   # red: stopped
 
 # Tray icon and menu
 $tray = New-Object System.Windows.Forms.NotifyIcon

@@ -156,7 +156,7 @@ Rebuild only after changing `APP_PUBLISHER`, the exe name, or the icon. Other `.
 Start-Process .\cloudflared-tray.exe
 ```
 
-- The tray icon is the full artwork when connected, and faded gray while connecting or stopped.
+- The tray icon carries a status dot: green when connected, orange while connecting or restarting, red when stopped.
 - The user right-clicks it and ticks **Start at login**. This writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\CloudflareTunnel`.
 - The menu also has Stop/Start, Restart, Open log, and Open Cloudflare dashboard.
 - Only one copy runs at a time.
@@ -203,7 +203,7 @@ In the dashboard, the tunnel shows as **Healthy** under Zero Trust → Networks 
 | Symptom | Cause and fix |
 |---------|---------------|
 | ".env not found" or "TUNNEL_TOKEN is empty" | Steps 4 and 7. `.env` must be next to `cloudflared-tray.exe`. |
-| Tray icon stays gray | Read the end of `cloudflared.log`. A bad token shows as an authentication error. If `http2` is blocked, try `TUNNEL_PROTOCOL=quic`, or the other way round, then restart the tray app. |
+| Tray icon dot stays orange or red | Read the end of `cloudflared.log`. A bad token shows as an authentication error. If `http2` is blocked, try `TUNNEL_PROTOCOL=quic`, or the other way round, then restart the tray app. |
 | No tray icon | Probably in the `^` overflow menu (step 9). Check `Get-Process cloudflared-tray`. |
 | `build-tray.ps1` fails with "file in use" | The script already stops this folder's tray app, so another program has the exe open (its Properties window, a security scan). Close it and build again. |
 | "Not logged in" / "auth token has expired" from wrangler | Repeat step 5. |
