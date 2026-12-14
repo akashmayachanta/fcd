@@ -1,0 +1,23 @@
+# Cloudflare Tunnel connector for this Linux machine.
+# Install: sudo cp linux/cloudflared.service /etc/systemd/system/cloudflared.service
+# Settings (token, metrics port, protocol) come from /etc/default/cloudflared.
+[Unit]
+Description=Cloudflare Tunnel (Workers VPC services on this machine)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+EnvironmentFile=/etc/default/cloudflared
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel run
+Restart=always
+RestartSec=5
+# Runs as a throwaway unprivileged user: cloudflared needs no files and no root.
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

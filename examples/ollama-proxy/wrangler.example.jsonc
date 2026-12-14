@@ -1,0 +1,12 @@
+// Template for wrangler.jsonc. deploy.sh copies it to wrangler.jsonc (git-ignored) with
+// VPC_SERVICE_ID from the repository's .env filled in. To deploy by hand instead:
+// copy it to wrangler.jsonc, replace the placeholder, and run `npx wrangler deploy`.
+{
+  "name": "ollama-proxy",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "vpc_services": [
+    { "binding": "OLLAMA", "service_id": "__VPC_SERVICE_ID__" }
+  ]
+}

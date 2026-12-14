@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tunnel Setup: Linux Server</title>
+<style>
+  :root {
+    --bg: #fbfaf8; --surface: #ffffff; --text: #1d1d1f; --muted: #5f6368; --line: #e4e2dd;
+    --accent: #f38020; --accent-ink: #b85a0c; --code-bg: #f3f1ed; --note-bg: #fff6ec; --warn-bg: #fdf0ef; --warn: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141414; --surface: #1c1c1c; --text: #ececec; --muted: #a3a3a3; --line: #2e2e2e;
+      --accent: #f6821f; --accent-ink: #ffa552; --code-bg: #232323; --note-bg: #2a2118; --warn-bg: #2c1b1a; --warn: #f28b82;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141414; --surface: #1c1c1c; --text: #ececec; --muted: #a3a3a3; --line: #2e2e2e;
+    --accent: #f6821f; --accent-ink: #ffa552; --code-bg: #232323; --note-bg: #2a2118; --warn-bg: #2c1b1a; --warn: #f28b82;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 16px 80px; }
+  header { margin-bottom: 40px; }
+  .eyebrow { color: var(--accent-ink); font-weight: 600; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+  h1 { font-size: 34px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -.01em; }
+  .lede { color: var(--muted); font-size: 18px; margin: 0; }
+  nav { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 16px 20px; margin-bottom: 40px; }
+  nav strong { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  nav ol { margin: 8px 0 0; padding-left: 22px; columns: 2; column-gap: 32px; }
+  nav a { color: var(--text); text-decoration: none; }
+  nav a:hover { color: var(--accent-ink); text-decoration: underline; }
+  section { margin: 0 0 44px; scroll-margin-top: 16px; }
+  h2 { font-size: 22px; margin: 0 0 10px; display: flex; gap: 12px; align-items: baseline; }
+  h2 .n { color: var(--accent-ink); font-variant-numeric: tabular-nums; min-width: 1.4em; }
+  h3 { font-size: 16px; margin: 20px 0 6px; }
+  p, li { max-width: 68ch; }
+  a { color: var(--accent-ink); }
+  code { font: 14px/1.5 "Cascadia Code", Consolas, ui-monospace, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  .cmd { position: relative; margin: 10px 0 14px; }
+  pre {
+    margin: 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 14px; overflow-x: auto; font: 14px/1.55 "Cascadia Code", Consolas, ui-monospace, monospace;
+  }
+  pre code { background: none; padding: 0; }
+  .copy {
+    position: absolute; top: 7px; right: 7px; font: 12px "Segoe UI", system-ui, sans-serif;
+    background: var(--surface); color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; cursor: pointer;
+  }
+  .copy:hover { color: var(--text); }
+  .note, .warn { border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+  .note { background: var(--note-bg); border-left: 3px solid var(--accent); }
+  .warn { background: var(--warn-bg); border-left: 3px solid var(--warn); }
+  .note p, .warn p { margin: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  td:first-child { white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+  dl { margin: 0; }
+  dt { font-weight: 600; margin-top: 16px; }
+  dd { margin: 4px 0 0; color: var(--text); }
+  footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 20px; }
+  @media (max-width: 560px) {
+    h1 { font-size: 28px; }
+    nav ol { columns: 1; }
+    main { padding-top: 32px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">cloudflare-dns · linux server</div>
+    <h1>Set up the tunnel on a Linux server</h1>
+    <p class="lede">Run a Cloudflare Tunnel as a systemd service on an Ubuntu server, so Cloudflare Workers can reach its services through Workers VPC services: one tunnel, one VPC service per local port. Everything runs on the server, wrangler included.</p>
+  </header>
+
+  <nav aria-label="Steps">
+    <strong>Steps</strong>
+    <ol>
+      <li><a href="#files">Get the files</a></li>
+      <li><a href="#node">Install Node.js</a></li>
+      <li><a href="#env">Create .env</a></li>
+      <li><a href="#login">Log in to wrangler</a></li>
+      <li><a href="#cloud">Create the tunnel and VPC service</a></li>
+      <li><a href="#install">Install cloudflared</a></li>
+      <li><a href="#service">Install the service, add the token</a></li>
+      <li><a href="#verify">Check it works</a></li>
+      <li><a href="#worker">Connect a Worker</a></li>
+      <li><a href="#ports">Different Workers, different ports</a></li>
+      <li><a href="#trouble">Troubleshooting</a></li>
+    </ol>
+  </nav>
+
+  <section id="overview">
+    <h2>How it differs from Windows</h2>
+    <p>The Cloudflare side is the same as in the <a href="setup.html">Windows guide</a>, and both read the same <code>.env</code>. Only the way <code>cloudflared</code> is kept running changes.</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Windows</th><th>Linux</th></tr></thead>
+      <tbody>
+        <tr><td><code>cloudflared.exe</code> in this folder</td><td><code>cloudflared</code> package from Cloudflare's apt repo</td></tr>
+        <tr><td><code>cloudflare\setup.ps1</code>, <code>status.ps1</code></td><td><code>linux/setup.sh</code>, <code>linux/status.sh</code></td></tr>
+        <tr><td>Tray app restarts <code>cloudflared</code></td><td>systemd, <code>Restart=always</code></td></tr>
+        <tr><td><strong>Start at login</strong></td><td><code>systemctl enable</code>: starts at boot, no login needed</td></tr>
+        <tr><td><code>TUNNEL_TOKEN</code> in <code>.env</code></td><td><code>TUNNEL_TOKEN</code> in <code>/etc/default/cloudflared</code>, mode 600, never in <code>.env</code></td></tr>
+        <tr><td>Tray status dot</td><td><code>systemctl status cloudflared</code>, <code>/ready</code> on the metrics port</td></tr>
+        <tr><td><code>cloudflared.log</code></td><td>journald: <code>journalctl -u cloudflared</code></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <h3>Example: the RTX 4070 Ti server</h3>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Local service</th><th>Listens on</th><th>VPC service target</th></tr></thead>
+      <tbody>
+        <tr><td>Ollama</td><td><code>127.0.0.1:9779</code></td><td><strong>Not exposed directly</strong>: it has no auth of its own.</td></tr>
+        <tr><td>nginx → Ollama (<code>/ollama/</code>)</td><td><code>0.0.0.0:81</code></td><td><code>127.0.0.1:81</code>. nginx checks the API key in the <code>Authorization</code> header.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="warn"><p>Point VPC services at the port that enforces authentication (nginx on 81), never at the raw backend (Ollama on 9779). Anything a VPC service points at is usable by any Worker that binds it.</p></div>
+  </section>
+
+  <section id="files">
+    <h2><span class="n">1</span>Get the files</h2>
+    <div class="cmd"><pre><code>git clone https://github.com/akashmayachanta/fcd.git
+cd fcd</code></pre></div>
+    <p>Every command below runs from this folder.</p>
+  </section>
+
+  <section id="node">
+    <h2><span class="n">2</span>Install Node.js</h2>
+    <p>Wrangler, Cloudflare's command-line tool, runs through <code>npx</code> and needs Node.js 18 or newer. Install the current LTS:</p>
+    <div class="cmd"><pre><code>curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
+sudo apt-get install -y nodejs
+node --version &amp;&amp; npx --version</code></pre></div>
+    <p>The scripts run <code>npx --yes wrangler@4</code>, so wrangler itself needs no install.</p>
+  </section>
+
+  <section id="env">
+    <h2><span class="n">3</span>Create .env</h2>
+    <div class="cmd"><pre><code>cp .env.example .env
+nano .env</code></pre></div>
+    <p>For now, fill in only the values in bold. <code>setup.sh</code> fills in the IDs.</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Key</th><th>What it is</th></tr></thead>
+      <tbody>
+        <tr><td><strong><code>TUNNEL_NAME</code></strong></td><td>Tunnel name, one per machine, e.g. <code>gpu-4070ti</code>.</td></tr>
+        <tr><td><strong><code>VPC_SERVICE_NAME</code></strong></td><td>First VPC service, e.g. <code>ollama</code>.</td></tr>
+        <tr><td><strong><code>VPC_SERVICE_HOSTNAME</code></strong></td><td><code>127.0.0.1</code>. Not <code>localhost</code>, which can resolve to IPv6 (<code>::1</code>) first.</td></tr>
+        <tr><td><strong><code>VPC_SERVICE_HTTP_PORT</code></strong></td><td>The local port, e.g. <code>81</code>.</td></tr>
+        <tr><td><code>CLOUDFLARE_ACCOUNT_ID</code></td><td>Filled in by <code>setup.sh</code> from your wrangler login.</td></tr>
+        <tr><td><code>TUNNEL_ID</code>, <code>VPC_SERVICE_ID</code></td><td>Filled in by <code>setup.sh</code>. Set <code>TUNNEL_ID</code> yourself to reuse an existing tunnel.</td></tr>
+        <tr><td><code>TUNNEL_TOKEN</code></td><td><strong>Leave empty.</strong> On Linux the token goes in <code>/etc/default/cloudflared</code> (step 7).</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>The tray-app keys (<code>APP_NAME</code>, <code>APP_PUBLISHER</code>, <code>TUNNEL_PROTOCOL</code>, <code>METRICS_PORT</code>) are ignored on Linux.</p>
+  </section>
+
+  <section id="login">
+    <h2><span class="n">4</span>Log in to wrangler</h2>
+    <p>The server has no browser, so the login needs one hop.</p>
+    <h3>Option A: browser login over SSH</h3>
+    <p>After you approve, wrangler sends your browser back to <code>localhost:8976</code> on the server, so forward that port from your laptop first:</p>
+    <div class="cmd"><pre><code># on your laptop
+ssh -L 8976:localhost:8976 gpuroot@&lt;server-ip&gt;
+
+# then, in that SSH session, on the server
+cd fcd
+npx wrangler login --browser=false     # open the printed URL in your laptop's browser
+npx wrangler whoami</code></pre></div>
+    <h3>Option B: API token, no browser</h3>
+    <p>In the dashboard: My Profile → API Tokens → Create Token, with <strong>Account → Cloudflare Tunnel → Edit</strong> and the Workers VPC edit permission. Then, for this session:</p>
+    <div class="cmd"><pre><code>export CLOUDFLARE_API_TOKEN=&lt;token&gt;
+npx wrangler whoami</code></pre></div>
+    <p>“Not logged in” or “auth token has expired” from a later step means: repeat this step.</p>
+  </section>
+
+  <section id="cloud">
+    <h2><span class="n">5</span>Create the tunnel and VPC service</h2>
+    <div class="cmd"><pre><code>./linux/setup.sh</code></pre></div>
+    <p>The script:</p>
+    <ol>
+      <li>checks your wrangler login and writes <code>CLOUDFLARE_ACCOUNT_ID</code> to <code>.env</code>;</li>
+      <li>creates the tunnel <code>TUNNEL_NAME</code>, or reuses one with that name, and writes <code>TUNNEL_ID</code>;</li>
+      <li>creates a VPC service pointing at <code>http://VPC_SERVICE_HOSTNAME:VPC_SERVICE_HTTP_PORT</code> through the tunnel, and writes <code>VPC_SERVICE_ID</code>.</li>
+    </ol>
+    <p>It's safe to run again: anything whose ID is already in <code>.env</code> is skipped. The commands it runs are:</p>
+    <div class="cmd"><pre><code>npx wrangler tunnel create gpu-4070ti
+npx wrangler vpc service create ollama --type http --tunnel-id &lt;TUNNEL_ID&gt; --ipv4 127.0.0.1 --http-port 81</code></pre></div>
+    <div class="note"><p><strong>One tunnel per machine.</strong> Connectors on one tunnel share its traffic, so reusing another machine's tunnel would send some requests for <code>127.0.0.1:81</code> to that machine.</p></div>
+    <div class="note"><p><code>wrangler tunnel</code> is marked experimental. If it fails, create the tunnel in the dashboard (Zero Trust → Networks → Tunnels → Create a tunnel → Cloudflared), put its ID in <code>TUNNEL_ID</code>, and run the script again.</p></div>
+  </section>
+
+  <section id="install">
+    <h2><span class="n">6</span>Install cloudflared</h2>
+    <p>From Cloudflare's apt repository, so <code>apt upgrade</code> keeps it current:</p>
+    <div class="cmd"><pre><code>sudo mkdir -p --mode=0755 /usr/share/keyrings
+curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg | sudo tee /usr/share/keyrings/cloudflare-main.gpg &gt;/dev/null
+echo 'deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main' | sudo tee /etc/apt/sources.list.d/cloudflared.list
+sudo apt-get update &amp;&amp; sudo apt-get install -y cloudflared
+cloudflared --version</code></pre></div>
+  </section>
+
+  <section id="service">
+    <h2><span class="n">7</span>Install the service and add the token</h2>
+    <div class="cmd"><pre><code>sudo ./linux/install-service.sh</code></pre></div>
+    <p>This installs <code>linux/cloudflared.service</code> to <code>/etc/systemd/system/</code>, creates <code>/etc/default/cloudflared</code> from <code>linux/cloudflared.env.example</code> (mode 600, never overwritten once it exists), and enables the service at boot.</p>
+    <p>Then get the token: open <a href="https://one.dash.cloudflare.com">Cloudflare Zero Trust</a> → <strong>Networks</strong> → <strong>Tunnels</strong> → your tunnel → <strong>Configure</strong>, and copy the long string after <code>--token</code>. Paste it and start the service:</p>
+    <div class="cmd"><pre><code>sudo nano /etc/default/cloudflared       # TUNNEL_TOKEN=...
+sudo systemctl restart cloudflared</code></pre></div>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Key</th><th>What it is</th></tr></thead>
+      <tbody>
+        <tr><td><strong><code>TUNNEL_TOKEN</code></strong></td><td>The tunnel's secret connector token.</td></tr>
+        <tr><td><code>TUNNEL_METRICS</code></td><td>Local status endpoint, default <code>127.0.0.1:20251</code>. Keep it on <code>127.0.0.1</code>.</td></tr>
+        <tr><td><code>TUNNEL_TRANSPORT_PROTOCOL</code></td><td><code>http2</code> (works through most firewalls) or <code>quic</code>.</td></tr>
+        <tr><td><code>TUNNEL_LOGLEVEL</code></td><td><code>info</code>; <code>debug</code> while troubleshooting.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>cloudflared reads these variables in place of its <code>--token</code>, <code>--metrics</code>, <code>--protocol</code> and <code>--loglevel</code> flags, so the token never appears in the process list or the unit file. That's why this setup doesn't use <code>cloudflared service install &lt;token&gt;</code>, which writes the token into the unit.</p>
+    <p>The service runs as an unprivileged dynamic user and restarts 5 s after any exit. After changing <code>/etc/default/cloudflared</code>, run <code>sudo systemctl restart cloudflared</code>.</p>
+    <div class="warn"><p>Treat the token like a password: anyone who has it can run your tunnel. Never commit it or put it in <code>.env</code>. If it leaks, rotate it from the tunnel's page in the dashboard.</p></div>
+  </section>
+
+  <section id="verify">
+    <h2><span class="n">8</span>Check it works</h2>
+    <div class="cmd"><pre><code># Local service state, /ready, and the tunnel and VPC services as Cloudflare sees them
+./linux/status.sh
+
+# Connected to Cloudflare: expect 200
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:20251/ready
+
+# The target answers locally: expect 401 without a key
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:81/ollama/api/tags
+
+# Follow the log
+journalctl -u cloudflared -f</code></pre></div>
+    <p>The tunnel should show as <strong>Healthy</strong> under Zero Trust → Networks → Tunnels.</p>
+  </section>
+
+  <section id="worker">
+    <h2><span class="n">9</span>Connect a Worker</h2>
+    <p>The tunnel has no public URL. Only Workers that bind one of its VPC services can reach it, and the Worker is what gets a public HTTPS URL.</p>
+    <h3>Quick start: the ollama-proxy example</h3>
+    <p><a href="../examples/ollama-proxy/README.md"><code>examples/ollama-proxy</code></a> is a pass-through Worker: <code>https://ollama-proxy.&lt;subdomain&gt;.workers.dev/&lt;path&gt;</code> → <code>http://127.0.0.1:81/ollama/&lt;path&gt;</code>. It holds no secrets; callers send their nginx API key. Deploy it with wrangler, using <code>VPC_SERVICE_ID</code> from <code>.env</code>:</p>
+    <div class="cmd"><pre><code>./examples/ollama-proxy/deploy.sh</code></pre></div>
+    <p>Then, from anywhere:</p>
+    <div class="cmd"><pre><code>curl https://ollama-proxy.&lt;subdomain&gt;.workers.dev/api/tags -H "Authorization: Bearer &lt;nginx API key&gt;"</code></pre></div>
+    <p>Expect the model list; without the key, <code>401</code> from nginx. The first deploy on an account may ask you to pick a <code>workers.dev</code> subdomain.</p>
+    <h3>Your own Worker</h3>
+    <p>In the Worker's project, bind the VPC service in <code>wrangler.jsonc</code>:</p>
+    <div class="cmd"><pre><code>{
+  "vpc_services": [
+    { "binding": "OLLAMA", "service_id": "&lt;VPC_SERVICE_ID&gt;" }
+  ]
+}</code></pre></div>
+    <p>Call it through the binding. The hostname in the URL is a placeholder: the request goes through the tunnel to the host and port saved on the VPC service.</p>
+    <div class="cmd"><pre><code>const res = await env.OLLAMA.fetch("http://localhost/ollama/api/chat", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${env.OLLAMA_API_KEY}`,
+  },
+  body: JSON.stringify({ model: "llama3.2", messages: [{ role: "user", content: "Hi" }], stream: false }),
+});</code></pre></div>
+    <p>Store the key as a Worker secret, never in <code>wrangler.jsonc</code>, then deploy:</p>
+    <div class="cmd"><pre><code>npx wrangler secret put OLLAMA_API_KEY
+npx wrangler deploy</code></pre></div>
+    <p>The <code>Authorization</code> value must match what nginx's <code>map $http_authorization $client_name</code> expects.</p>
+    <h3>Other ways in</h3>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Way</th><th>What you get</th><th>Needs</th></tr></thead>
+      <tbody>
+        <tr><td>Public hostname on the tunnel</td><td><code>https://ollama.example.com</code> → <code>127.0.0.1:81</code></td><td>A domain on Cloudflare; put Cloudflare Access in front.</td></tr>
+        <tr><td>Private network with WARP</td><td>Reach <code>10.10.64.139:81</code> from your laptop</td><td>WARP on each device, enrolled in your Zero Trust organization.</td></tr>
+        <tr><td><code>cloudflared tunnel --url</code></td><td>Temporary random <code>*.trycloudflare.com</code> URL</td><td>Nothing. For tests only: anyone with the URL reaches nginx.</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section id="ports">
+    <h2><span class="n">10</span>Different Workers, different ports</h2>
+    <p>One tunnel, many VPC services. Each VPC service is one fixed <code>host:port</code> behind the tunnel; each Worker binds only the services it should reach.</p>
+    <div class="cmd"><pre><code>Worker "chat-api"  ──binding OLLAMA──►  VPC service "ollama"   ──┐
+                                                                  ├─► tunnel ─► cloudflared ─► 127.0.0.1:81   (nginx → Ollama)
+Worker "image-api" ──binding COMFYUI─►  VPC service "comfyui"  ──┘                         ─► 127.0.0.1:8188 (ComfyUI)</code></pre></div>
+    <h3>Add a port</h3>
+    <ol>
+      <li>Make sure the service listens where <code>cloudflared</code> can reach it. <code>127.0.0.1:&lt;port&gt;</code> is enough; it needn't be open on the LAN.</li>
+      <li>Create a VPC service for it on this machine's tunnel. The script prints the service ID and the binding line for the Worker:</li>
+    </ol>
+    <div class="cmd"><pre><code>./linux/add-service.sh comfyui 8188</code></pre></div>
+    <ol start="3">
+      <li>Bind it in the Worker that needs it, and deploy that Worker. A Worker can bind several:</li>
+    </ol>
+    <div class="cmd"><pre><code>"vpc_services": [
+  { "binding": "OLLAMA",  "service_id": "&lt;ollama id&gt;" },
+  { "binding": "COMFYUI", "service_id": "&lt;comfyui id&gt;" }
+]</code></pre></div>
+    <p>Nothing changes on the server: no new tunnel, no restart, no config edit.</p>
+    <h3>Keep a record</h3>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>VPC service</th><th>ID</th><th>Target</th><th>Auth in front</th><th>Bound by</th></tr></thead>
+      <tbody>
+        <tr><td><code>ollama</code></td><td><code>&lt;id&gt;</code></td><td><code>127.0.0.1:81</code></td><td>nginx API key</td><td><code>chat-api</code></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <h3>Manage them</h3>
+    <div class="cmd"><pre><code>npx wrangler vpc service list
+npx wrangler vpc service get &lt;VPC_SERVICE_ID&gt;
+npx wrangler vpc service update --help     # change host or port
+npx wrangler vpc service delete &lt;VPC_SERVICE_ID&gt;</code></pre></div>
+    <h3>Security notes</h3>
+    <ul>
+      <li><strong>A binding is the only path in.</strong> A Worker reaches exactly the <code>host:port</code> of the services it binds. The server needs no inbound firewall rule; <code>cloudflared</code> only makes outbound connections.</li>
+      <li><strong>Bindings aren't access control between Workers.</strong> Anyone who can deploy Workers in the account can bind any VPC service in it. Give each exposed port its own authentication, ideally a separate key per Worker so you can revoke one.</li>
+      <li><strong>A VPC service can point beyond this server.</strong> <code>./linux/add-service.sh other 9779 10.10.64.23</code> would reach another LAN machine through this tunnel. Only create such services on purpose.</li>
+    </ul>
+  </section>
+
+  <section id="trouble">
+    <h2><span class="n">11</span>Troubleshooting</h2>
+    <dl>
+      <dt>“npx not found” or “.env not found”</dt>
+      <dd>Steps 2 and 3. <code>.env</code> must be in the repository root.</dd>
+      <dt>“Not logged in” or “auth token has expired”</dt>
+      <dd>Repeat step 4.</dd>
+      <dt>The browser login never completes</dt>
+      <dd>The <code>ssh -L 8976:localhost:8976</code> forward isn't active, or you opened the URL on a machine without it. Or use option B.</dd>
+      <dt>The service keeps restarting; the log says authentication failed</dt>
+      <dd>Bad or rotated <code>TUNNEL_TOKEN</code> in <code>/etc/default/cloudflared</code>. Paste it again, then <code>sudo systemctl restart cloudflared</code>.</dd>
+      <dt><code>/ready</code> returns 503</dt>
+      <dd>Not connected yet, or the protocol is blocked. Read <code>journalctl -u cloudflared -n 50</code>; try <code>TUNNEL_TRANSPORT_PROTOCOL=quic</code>, or back to <code>http2</code>.</dd>
+      <dt><code>/ready</code> connection refused</dt>
+      <dd>The service isn't running, or <code>TUNNEL_METRICS</code> is a different port.</dd>
+      <dt>The Worker gets errors from the binding</dt>
+      <dd>Check the target answers locally (step 8), the tunnel is ready, and <code>service_id</code> is the right VPC service.</dd>
+      <dt>The Worker gets 401</dt>
+      <dd>The <code>Authorization</code> header doesn't match nginx's key map, or the Worker secret isn't set.</dd>
+      <dt>Requests sometimes hit another machine</dt>
+      <dd>Two machines run the same tunnel token. Give each machine its own tunnel.</dd>
+    </dl>
+  </section>
+
+  <footer>See <a href="../README.md">README.md</a> for the overview and file list, <a href="setup-linux.md">setup-linux.md</a> for this guide in Markdown, and <a href="setup.html">setup.html</a> for the Windows tray app.</footer>
+</main>
+<script>
+  document.querySelectorAll('.cmd').forEach(function (box) {
+    var btn = document.createElement('button');
+    btn.className = 'copy'; btn.type = 'button'; btn.textContent = 'Copy';
+    btn.addEventListener('click', function () {
+      var text = box.querySelector('code').innerText;
+      var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); };
+      if (navigator.clipboard) { navigator.clipboard.writeText(text).then(done, function () {}); }
+    });
+    box.appendChild(btn);
+  });
+</script>
+</body>
+</html>

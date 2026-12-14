@@ -4,6 +4,8 @@ Runs a Cloudflare Tunnel (`cloudflared`) hidden in the background on a Windows P
 
 **Step-by-step installation guide:** [docs/setup.html](docs/setup.html) (open it in a browser), or [docs/setup.md](docs/setup.md) for agents and terminals.
 
+**Linux server (systemd, no tray app, set up entirely on the server):** [docs/setup-linux.html](docs/setup-linux.html), or [docs/setup-linux.md](docs/setup-linux.md) for agents and terminals. It also covers pointing different Workers at different ports.
+
 ## Quick setup
 
 1. Download `cloudflared.exe` into this folder.
@@ -24,6 +26,13 @@ Runs a Cloudflare Tunnel (`cloudflared`) hidden in the background on a Windows P
 | `cloudflare/status.ps1` | Shows the tunnel and VPC service as Cloudflare sees them. |
 | `docs/setup.html` | Detailed installation guide. |
 | `docs/setup.md` | The same guide in Markdown, for agents and terminals. Keep both in sync. |
+| `docs/setup-linux.html` | Linux server guide: cloudflared as a systemd service, one VPC service per port. |
+| `docs/setup-linux.md` | The same Linux guide in Markdown. Keep both in sync. |
+| `linux/setup.sh`, `linux/add-service.sh`, `linux/status.sh` | Linux counterparts of `cloudflare/*.ps1`: create the tunnel and VPC services, show their state. |
+| `linux/install-service.sh` | Installs the systemd unit and `/etc/default/cloudflared` (run with sudo). |
+| `linux/cloudflared.service` | systemd unit for the Linux setup. |
+| `examples/ollama-proxy/` | Example Worker: public HTTPS URL for Ollama through the tunnel. Deployed with wrangler (`deploy.sh`). |
+| `linux/cloudflared.env.example` | Template for `/etc/default/cloudflared` (token, metrics port, protocol). |
 
 Not in git: `cloudflared.exe` (download it), `cloudflared-tray.exe` (build it), `.env`, logs.
 
